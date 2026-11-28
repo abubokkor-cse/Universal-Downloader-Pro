@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Universal Downloader Pro • 4K Downloader & 1-Sec Media Combiner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+
+<body>
+
+  <nav class="neo-nav">
+    <a href="/" class="brand">
+      <div class="brand-icon"><i class="fa-solid fa-bolt"></i></div>
+      <div>
+        <span class="brand-title">UNIVERSAL DOWNLOADER</span>
+        <span class="brand-tag">PRO</span>
+      </div>
+    </a>
+
+    <div class="nav-links">
+      <div class="status-badge">
+        <span class="status-dot" id="connDot"></span>
+        <span id="connStatus">CONNECTING…</span>
+      </div>
+      <button class="btn-neo btn-neo-white btn-neo-sm" onclick="browseFolder()">
+        <i class="fa-solid fa-folder-open"></i> <span style="display:inline-block">OUTPUT</span>
+      </button>
+    </div>
+  </nav>
+
+  <div class="marquee-bar">
+    <div class="marquee-inner">
+      <div class="marquee-text">YOUTUBE <span>⚡</span> FACEBOOK REELS <span>⚡</span> TIKTOK <span>⚡</span> INSTAGRAM <span>⚡</span> DAILYMOTION <span>⚡</span> TWITTER / X <span>⚡</span> VIMEO <span>⚡</span> BILIBILI <span>⚡</span> 1,000+ SITES <span>⚡</span> ZERO CPU HEAT <span>⚡</span> INSTANT 1-SEC MERGER <span>⚡</span> 4K ULTRA HD <span>⚡</span></div>
+      <div class="marquee-text">YOUTUBE <span>⚡</span> FACEBOOK REELS <span>⚡</span> TIKTOK <span>⚡</span> INSTAGRAM <span>⚡</span> DAILYMOTION <span>⚡</span> TWITTER / X <span>⚡</span> VIMEO <span>⚡</span> BILIBILI <span>⚡</span> 1,000+ SITES <span>⚡</span> ZERO CPU HEAT <span>⚡</span> INSTANT 1-SEC MERGER <span>⚡</span> 4K ULTRA HD <span>⚡</span></div>
+    </div>
+  </div>
+
+  <div class="neo-container">
+
+    <header class="hero-section">
+      <div class="hero-badge">
+        <i class="fa-solid fa-bolt"></i> QUEUE 100+ VIDEOS • SLEEP OVERNIGHT • UNLOCKS PROTECTED .M3U8
+      </div>
+      <h1 class="hero-title">
+        QUEUE 100+ VIDEOS & SLEEP. DOWNLOAD <span class="stroke-text">ANY PROTECTED 4K</span> STREAM.
+      </h1>
+      <p class="hero-desc">
+        Queue your entire list overnight—including private Facebook Reels, member-only videos, and raw .m3u8 streams. Features browser cookie bot-bypass, live queue tracking, and instant 1-second lossless audio & video merging.
+      </p>
+    </header>
+
+    <div class="app-grid">
+
+      <div style="display:flex; flex-direction:column; gap:24px;">
+
+        <div class="neo-card">
+          <div class="card-header-neo">
+            <div class="card-title-neo">
+              <span class="card-title-icon"><i class="fa-solid fa-plus"></i></span>
+              Add To Download Queue
+            </div>
+            <span class="pill-tag pill-tag-yellow">STEP 1</span>
+          </div>
+
+          <div class="form-group-neo">
+            <label style="font-family:var(--font-heading); font-size:0.82rem; font-weight:700; text-transform:uppercase;">Video URL or Stream Link</label>
+            <input class="input-neo" type="text" id="urlInput" placeholder="Paste YouTube, Facebook Reel, TikTok, Dailymotion or .m3u8 link…" />
+          </div>
+
+          <div class="input-row" style="margin-bottom:16px;">
+            <div style="flex:2; min-width:180px;">
+              <label style="font-family:var(--font-heading); font-size:0.82rem; font-weight:700; text-transform:uppercase; display:block; margin-bottom:6px;">Custom Filename (Optional)</label>
+              <input class="input-neo" style="width:100%" type="text" id="nameInput" placeholder="Auto-detected if blank" />
+            </div>
+
+            <div style="flex:1; min-width:140px;">
+              <label style="font-family:var(--font-heading); font-size:0.82rem; font-weight:700; text-transform:uppercase; display:block; margin-bottom:6px;">Target Quality</label>
+              <select class="select-neo" id="qualityInput" style="width:100%">
+                <option value="best">Best Quality</option>
+                <option value="1080p">1080p Full HD</option>
+                <option value="720p">720p HD</option>
+                <option value="480p">480p SD</option>
+                <option value="360p">360p</option>
+                <option value="audio">Audio Only (MP3)</option>
+              </select>
+            </div>
+          </div>
+
+          <button class="btn-neo" style="width:100%; padding:14px;" onclick="addToQueue()">
+            <i class="fa-solid fa-arrow-down-to-bracket"></i> ADD VIDEO TO QUEUE
+          </button>
+        </div>
+
+        <div class="neo-card neo-card-sage">
+          <div class="card-header-neo">
+            <div class="card-title-neo">
+              <span class="card-title-icon" style="background:var(--black); color:var(--primary);"><i class="fa-solid fa-bolt"></i></span>
+              Instant Media Combiner
+            </div>
+            <span class="pill-tag pill-tag-green">⚡ 1-SEC • 0% CPU HEAT</span>
+          </div>
+
+          <p style="font-size:0.84rem; font-weight:600; color:#374151; margin-bottom:16px;">
+            Merges separate video & audio streams with <strong>lossless stream copy</strong> without re-encoding your video.
+          </p>
+
+          <div class="form-group-neo">
+            <div class="input-row">
+              <input class="input-neo" type="text" id="combVideoInput" placeholder="Select Video File (.mp4, .mkv, .mov)…" readonly onclick="browseCombVideo()" style="cursor:pointer;" />
+              <button class="btn-neo btn-neo-white btn-neo-sm" onclick="browseCombVideo()">
+                <i class="fa-solid fa-film"></i> Video
+              </button>
+            </div>
+          </div>
+
+          <div class="form-group-neo">
+            <div class="input-row">
+              <input class="input-neo" type="text" id="combAudioInput" placeholder="Select Audio File (.mp3, .wav, .m4a)…" readonly onclick="browseCombAudio()" style="cursor:pointer;" />
+              <button class="btn-neo btn-neo-white btn-neo-sm" onclick="browseCombAudio()">
+                <i class="fa-solid fa-music"></i> Audio
+              </button>
+            </div>
+          </div>
+
+          <div class="input-row" style="margin-bottom:14px;">
+            <input class="input-neo" type="text" id="combNameInput" placeholder="Output filename (optional — defaults to video_combined.mp4)" />
+          </div>
+
+          <button class="btn-neo btn-neo-yellow" id="btnCombine" style="width:100%;" onclick="combineMedia()">
+            <i class="fa-solid fa-bolt"></i> MERGE VIDEO & AUDIO INSTANTLY
+          </button>
+        </div>
+
+        <div class="neo-card">
+          <div class="card-header-neo">
+            <div class="card-title-neo">
+              <span class="card-title-icon"><i class="fa-solid fa-sliders"></i></span>
+              Storage & Cookie Bypass
+            </div>
+            <span class="pill-tag">CONFIG</span>
+          </div>
+
+          <div class="form-group-neo">
+            <label style="font-family:var(--font-heading); font-size:0.82rem; font-weight:700; text-transform:uppercase;">Download Directory</label>
+            <div class="input-row">
+              <input class="input-neo" type="text" id="folderInput" placeholder="/Users/you/Downloads" readonly onclick="browseFolder()" style="cursor:pointer;" />
+              <button class="btn-neo btn-neo-white btn-neo-sm" onclick="browseFolder()">
+                <i class="fa-solid fa-folder-open"></i> Browse
+              </button>
+            </div>
+          </div>
+
+          <div class="input-row" style="align-items:flex-end;">
+            <div style="flex:1; min-width:180px;">
+              <label style="font-family:var(--font-heading); font-size:0.82rem; font-weight:700; text-transform:uppercase; display:block; margin-bottom:6px;">Bypass Bot Verification via Cookies</label>
+              <select class="select-neo" id="cookiesInput" style="width:100%">
+                <option value="none">None (Direct)</option>
+                <option value="chrome">Google Chrome (Recommended)</option>
+                <option value="safari">Apple Safari</option>
+                <option value="firefox">Mozilla Firefox</option>
+              </select>
+            </div>
+            <button class="btn-neo btn-neo-sm" onclick="saveConfig()">
+              <i class="fa-solid fa-check"></i> Save
+            </button>
+          </div>
+          <p style="font-size:0.75rem; color:#6b7280; font-weight:600; margin-top:8px;">
+            <i class="fa-solid fa-shield-halved"></i> Cookies allow downloading member-only, private, or age-restricted content without bot checks.
+          </p>
+        </div>
+
+      </div>
+
+      <div>
+
+        <div class="browser-mockup">
+          <div class="browser-header">
+            <div class="browser-dots">
+              <div class="browser-dot dot-red"></div>
+              <div class="browser-dot dot-yellow"></div>
+              <div class="browser-dot dot-green"></div>
+            </div>
+            <div class="browser-title">
+              <i class="fa-solid fa-terminal"></i> LIVE DOWNLOAD DASHBOARD
+            </div>
+            <span class="queue-status-badge" id="queueBadge">
+              <i class="fa-solid fa-circle-pause"></i> IDLE
+            </span>
+          </div>
+
+          <div class="browser-body">
+            <div id="queueList">
+              <div class="queue-empty-neo">
+                <i class="fa-solid fa-inbox"></i>
+                <h4>NO ACTIVE DOWNLOADS</h4>
+                <p>Paste a video URL on the left to start downloading.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="neo-card" id="historyCard" style="display:none;">
+          <div class="card-header-neo">
+            <div class="card-title-neo">
+              <span class="card-title-icon" style="background:var(--charcoal); color:var(--white);"><i class="fa-solid fa-clock-rotate-left"></i></span>
+              Download History
+            </div>
+            <span class="pill-tag pill-tag-yellow">RECENT</span>
+          </div>
+          <div id="historyList"></div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <section class="how-it-works-neo">
+      <h3 class="hiw-title">HOW UNIVERSAL DOWNLOADER PRO WORKS</h3>
+      <div class="steps-row">
+        <div class="step-item">
+          <div class="step-num">1</div>
+          <h4 class="step-title">Paste & Choose</h4>
+          <p class="step-text">Paste any link from YouTube, Reels, TikTok, or HLS playlists and pick your desired resolution up to 4K.</p>
+        </div>
+        <div class="step-item">
+          <div class="step-num">2</div>
+          <h4 class="step-title">Lossless Extraction</h4>
+          <p class="step-text">Pulls raw video & audio streams concurrently with 8 HTTP fragments for maximum transfer speed.</p>
+        </div>
+        <div class="step-item">
+          <div class="step-num">3</div>
+          <h4 class="step-title">Ready in Seconds</h4>
+          <p class="step-text">Combined directly to disk with hardware acceleration / stream copy without laptop fan noise.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="feature-grid-neo">
+      <div class="feature-card-neo">
+        <div class="feature-icon-box"><i class="fa-solid fa-bolt"></i></div>
+        <h4 class="feature-heading">Zero-Re-encode Merger</h4>
+        <p class="feature-desc">Merge separate video and audio files into a single MP4 in just 1-2 seconds with 0% CPU temperature rise.</p>
+      </div>
+
+      <div class="feature-card-neo">
+        <div class="feature-icon-box" style="background:var(--primary);"><i class="fa-solid fa-shield-halved"></i></div>
+        <h4 class="feature-heading">Bot & DRM Cookie Bypass</h4>
+        <p class="feature-desc">Seamlessly import live Chrome, Edge, or Firefox session cookies to unlock age-restricted or private links.</p>
+      </div>
+
+      <div class="feature-card-neo">
+        <div class="feature-icon-box" style="background:#fcd34d;"><i class="fa-solid fa-tv"></i></div>
+        <h4 class="feature-heading">Full 4K Ultra HD Support</h4>
+        <p class="feature-desc">Download videos in native original bitrate or upscale with hardware-accelerated FFmpeg.</p>
+      </div>
+    </div>
+
+  </div>
+
+  <footer class="neo-footer">
+    <div style="font-family:var(--font-heading); font-size:1.1rem; font-weight:800; color:var(--primary); margin-bottom:6px;">
+      UNIVERSAL DOWNLOADER PRO &bull; CROSS-PLATFORM EDITION (Windows • macOS • Linux)
+    </div>
+    <p>Engineered for High Performance &bull; Running on <strong>Python + FFmpeg + yt-dlp</strong></p>
+  </footer>
+
+  <script src="/js/app.js"></script>
+</body>
+
+</html>

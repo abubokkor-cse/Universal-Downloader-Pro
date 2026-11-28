@@ -1,4 +1,4 @@
-# ⚡ yt-dlp Neo • Queue 100+ Videos & Sleep. Download Any Protected 4K Stream.
+# ⚡ Universal Downloader Pro • Queue 100+ Videos & Sleep. Download Any Protected 4K Stream.
 
 <p align="center">
   <img src="https://img.shields.io/badge/Python-3.9+-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python" />
@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="./ytdlpneo.png" alt="yt-dlp Neo UI Preview" width="100%" />
+  <img src="./docs/ytdlpneo.png" alt="Universal Downloader Pro UI Preview" width="100%" />
 </p>
 
 > **Queue 100+ videos overnight & sleep soundly.** High-performance Neo-Brutalist web application to download 4K/1080p videos from 1,000+ sites—including private Facebook Reels, member-only content, and raw protected `.m3u8` streams. Features browser cookie bot-bypass, real-time live queue monitoring, and instant 1-second lossless audio/video merging.
@@ -32,15 +32,27 @@
 ## 📁 Project Structure
 
 ```text
-yt-dlp-neo/
-├── app.py                  # Flask backend server & queue manager
-├── config.json             # Persistent user settings (output folder & cookies)
-├── requirements.txt        # Python library dependencies
-├── .gitignore              # Git ignore rules for media, logs, and venvs
-├── README.md               # Documentation & setup guide
-├── ytdlpneo.png            # Hero preview graphic
-└── templates/
-    └── index.html          # Neo-Brutalist single-page UI
+Universal-Downloader-Pro/
+├── frontend/                   # Client UI (static HTML, CSS, JS)
+│   ├── index.html              # Neo-Brutalist single-page dashboard
+│   ├── css/
+│   │   └── style.css           # Neo-Brutalist theme & layout styles
+│   └── js/
+│       └── app.js              # SSE listener, queue & combiner client logic
+├── backend/                    # Flask API server & download workers
+│   ├── app.py                  # Flask entry point & frontend static server
+│   ├── config.py               # Path resolution & config persistence
+│   ├── routes.py               # REST & SSE API routes (/api/*)
+│   ├── requirements.txt        # Python dependencies
+│   └── services/
+│       ├── downloader.py       # Queue manager, yt-dlp worker & progress parser
+│       ├── events.py           # Server-Sent Events (SSE) broadcaster
+│       ├── media.py            # Lossless FFmpeg video/audio combiner
+│       └── dialogs.py          # Cross-platform native folder/file pickers
+├── docs/
+│   └── ytdlpneo.png            # Hero preview graphic
+├── .gitignore                  # Ignore venvs, media files, logs & local config
+└── README.md                   # Documentation & setup guide
 ```
 
 ---
@@ -59,8 +71,8 @@ Make sure you have installed:
 
 1. **Clone or download the project**:
    ```bash
-   git clone https://github.com/your-username/yt-dlp-neo.git
-   cd yt-dlp-neo
+   git clone https://github.com/abubokkor-cse/Universal-Downloader-Pro.git
+   cd Universal-Downloader-Pro
    ```
 
 2. **Install FFmpeg & yt-dlp (via Homebrew)**:
@@ -72,12 +84,12 @@ Make sure you have installed:
    ```bash
    python3 -m venv .venv
    source .venv/bin/activate
-   pip install -r requirements.txt
+   pip install -r backend/requirements.txt
    ```
 
 4. **Launch the application**:
    ```bash
-   python app.py
+   python backend/app.py
    ```
    Open your browser at: **[http://localhost:5000](http://localhost:5000)**
 
@@ -87,8 +99,8 @@ Make sure you have installed:
 
 1. **Clone or extract the project folder**:
    ```powershell
-   git clone https://github.com/your-username/yt-dlp-neo.git
-   cd yt-dlp-neo
+   git clone https://github.com/abubokkor-cse/Universal-Downloader-Pro.git
+   cd Universal-Downloader-Pro
    ```
 
 2. **Install FFmpeg** (choose one):
@@ -105,12 +117,12 @@ Make sure you have installed:
    ```powershell
    python -m venv .venv
    .\.venv\Scripts\activate
-   pip install -r requirements.txt
+   pip install -r backend/requirements.txt
    ```
 
 4. **Launch the application**:
    ```powershell
-   python app.py
+   python backend/app.py
    ```
    Open your browser at: **[http://localhost:5000](http://localhost:5000)**
 
@@ -129,10 +141,12 @@ Make sure you have installed:
 
 2. **Setup virtual environment & run**:
    ```bash
+   git clone https://github.com/abubokkor-cse/Universal-Downloader-Pro.git
+   cd Universal-Downloader-Pro
    python3 -m venv .venv
    source .venv/bin/activate
-   pip install -r requirements.txt
-   python app.py
+   pip install -r backend/requirements.txt
+   python backend/app.py
    ```
    Open your browser at: **[http://localhost:5000](http://localhost:5000)**
 
