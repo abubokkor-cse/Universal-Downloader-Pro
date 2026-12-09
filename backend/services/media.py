@@ -30,13 +30,21 @@ def combine(video_path, audio_path, output_folder='', output_name=''):
         output_name += '.mp4'
 
     output_path = os.path.join(output_folder, output_name)
+    if os.path.abspath(output_path) == os.path.abspath(video_path):
+        base, ext = os.path.splitext(output_path)
+        output_path = f"{base}_combined{ext}"
 
+    # Explicitly map video from input 0 and replace audio with input 1
     cmd = [
         'ffmpeg', '-y',
         '-i', video_path,
         '-i', audio_path,
+        '-map', '0:v:0',
+        '-map', '1:a:0',
         '-c:v', 'copy',
         '-c:a', 'aac',
+        '-b:a', '192k',
+        '-movflags', '+faststart',
         '-shortest',
         output_path,
     ]

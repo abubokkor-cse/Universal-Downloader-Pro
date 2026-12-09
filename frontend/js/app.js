@@ -610,7 +610,8 @@ function combineMedia() {
       document.getElementById('combVideoInput').value = '';
       document.getElementById('combAudioInput').value = '';
       document.getElementById('combNameInput').value = '';
-      toast('Combined successfully! File saved to output folder ✓', 'success');
+      const savedName = d.output_path ? d.output_path.split(/[\\/]/).pop() : 'file';
+      toast(`Combined successfully! Saved ${savedName} ✓`, 'success');
     })
     .catch(err => {
       btn.disabled = false;
