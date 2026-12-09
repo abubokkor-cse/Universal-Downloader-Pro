@@ -21,10 +21,12 @@
 
 - 🎨 **Neo-Brutalist Interface**: Built with high-impact aesthetics (`#ffe17c` yellow, `#171e19` charcoal, `#b7c6c2` sage), 2px solid black borders, 0-blur hard shadows, tactile push buttons, and a macOS-inspired browser dashboard.
 - 📺 **4K Ultra HD & 1080p Support**: Download video streams in original high bitrate or convert to standalone MP3 audio.
+- 🎧 **Multi-Language Dubbed Audio Tracks**: Select **Dubbed Audio Tracks** in Target Quality to inspect all available original & AI-dubbed audio languages (via Chrome TLS impersonation) and download as original audio, MP3, or merged with Best Video.
+- 📝 **Subtitle Downloader (SRT / VTT / TXT)**: Select **Subtitles** in Target Quality to search manual & auto-generated captions across 150+ languages and save clean `.srt`, `.vtt`, or `.txt` files directly to your output folder.
 - ⚡ **Instant 1-Second Media Combiner**: Merge separate video (`.mp4`, `.mkv`, `.mov`) and audio files (`.mp3`, `.wav`, `.m4a`) in 1–2 seconds via lossless stream copy (`-c:v copy -c:a aac`) without heating your laptop or spinning fans.
-- 🚀 **8-Fragment Concurrency**: Downloads HLS and DASH video fragments concurrently with 8 parallel HTTP streams for maximum speed.
+- 🚀 **8-Fragment Concurrency & 10MB HTTP Chunking**: Downloads HLS/DASH fragments concurrently and uses 10MB HTTP chunks to bypass single-stream throttling.
+- 🛑 **Live Cancel & Real-Time Queue (SSE)**: Server-Sent Events stream live progress, speed, ETA, and logs, with instant cancellation for both pending and active downloads.
 - 🍪 **Bot & DRM Cookie Bypass**: Seamlessly share browser session cookies (**Chrome, Edge, Firefox, Safari, Brave**) to bypass bot detection, age gates, and download member-only/private videos.
-- 📡 **Real-Time Live Queue (SSE)**: Server-Sent Events stream live download progress, speed, ETA, file size, and terminal logs without page refreshing.
 - 🖥️ **Cross-Platform Native Dialogs**: Automatically triggers native folder and file pickers across **Windows** (PowerShell Forms), **macOS** (Finder AppleScript), and **Linux** (Zenity/Tkinter).
 
 ---
@@ -46,6 +48,7 @@ Universal-Downloader-Pro/
 │   ├── requirements.txt        # Python dependencies
 │   └── services/
 │       ├── downloader.py       # Queue manager, yt-dlp worker & progress parser
+│       ├── extractor.py        # Dubbed audio track & subtitle extractor
 │       ├── events.py           # Server-Sent Events (SSE) broadcaster
 │       ├── media.py            # Lossless FFmpeg video/audio combiner
 │       └── dialogs.py          # Cross-platform native folder/file pickers
@@ -158,10 +161,10 @@ Make sure you have installed:
    Click **Browse** under *Storage & Cookie Bypass* to choose where videos will be saved.
 2. **Select Cookie Browser (Optional)**:
    If downloading from YouTube or Facebook and encountering bot verification or sign-in blocks, select **Google Chrome** (or Edge/Firefox).
-3. **Add Video to Download**:
+3. **Add Video, Dubbed Audio, or Subtitles**:
    * Paste any video link (YouTube, Facebook Reel, TikTok, Dailymotion, etc.).
-   * Choose target quality: **Best (up to 4K)**, **1080p**, **720p**, or **Audio Only (MP3)**.
-   * Click **Add Video To Queue**.
+   * Choose target quality: **Best (up to 4K)**, **1080p**, **720p**, **Audio Only (MP3)**, **Dubbed Audio Tracks**, or **Subtitles (SRT / VTT / TXT)**.
+   * For standard video/audio, click **Add Video To Queue**. For dubbed audio or subtitles, pick your language & format directly in the expanded panel.
 4. **Instant 1-Second Media Combiner**:
    * Click **Video** to choose any video file.
    * Click **Audio** to choose a separate voiceover/soundtrack file.

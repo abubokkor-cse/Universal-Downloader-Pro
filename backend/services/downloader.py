@@ -43,6 +43,7 @@ def queue_data():
     return [
         {'id': i['id'], 'url': i['url'], 'filename': i.get('filename', ''),
          'quality': i.get('quality', 'best'),
+         'lang_label': i.get('lang_label', ''),
          'downloaded_resolution': i.get('downloaded_resolution', ''),
          'status': i['status'], 'progress': i.get('progress', {})}
         for i in download_queue
@@ -53,6 +54,7 @@ def history_data():
     return [
         {'id': i['id'], 'url': i['url'], 'filename': i.get('filename', ''),
          'quality': i.get('quality', 'best'),
+         'lang_label': i.get('lang_label', ''),
          'downloaded_resolution': i.get('downloaded_resolution', ''),
          'status': i['status'],
          'error': i.get('error', '')}
@@ -69,13 +71,15 @@ def _broadcast_state():
 
 
 # ── Public API ────────────────────────────────────────────────────────────────
-def add_item(url, filename='', quality='best'):
+def add_item(url, filename='', quality='best', format_id='', lang_label=''):
     global is_downloading
     item = {
         'id': str(uuid.uuid4())[:8],
         'url': url,
         'filename': filename,
         'quality': quality,
+        'format_id': format_id,
+        'lang_label': lang_label,
         'status': 'pending',
         'progress': {},
     }
@@ -200,19 +204,40 @@ def _output_template(item, quality, output_folder):
     filename = item.get('filename', '').strip()
     if not filename:
         return os.path.join(output_folder, '%(title)s.%(ext)s')
+    if quality == 'dub_m4a':
+        if not any(filename.lower().endswith(ext) for ext in KNOWN_EXTENSIONS):
+            return os.path.join(output_folder, f'{filename}.%(ext)s')
+        return os.path.join(output_folder, filename)
     if not any(filename.lower().endswith(ext) for ext in KNOWN_EXTENSIONS):
-        filename += '.mp3' if quality == 'audio' else '.mp4'
+        filename += '.mp3' if quality in ('audio', 'dub_mp3') else '.mp4'
     return os.path.join(output_folder, filename)
 
 
-def _build_command(format_args, cookie_args, output_tpl, url):
-    return YT_CMD_BASE + [
+def _format_args_for_item(item):
+    quality = item.get('quality', 'best')
+    fmt_id = item.get('format_id', '').strip()
+    if quality == 'dub_m4a' and fmt_id:
+        return ['-f', fmt_id], True
+    if quality == 'dub_mp3' and fmt_id:
+        return ['-f', fmt_id, '-x', '--audio-format', 'mp3', '--audio-quality', '192K'], True
+    if quality == 'dub_video' and fmt_id:
+        return ['-f', f'bv*+{fmt_id}/b'], False
+    return FORMAT_ARGS.get(quality, BEST_FORMAT), (quality == 'audio')
+
+
+def _build_command(format_args, cookie_args, output_tpl, url, is_audio_only=False, use_impersonate=False):
+    cmd = YT_CMD_BASE + [
         '--no-update',
         '--newline',
         '--concurrent-fragments', '8',
         '--http-chunk-size', '10M',  # short requests dodge YouTube's per-connection throttling
-        '--merge-output-format', 'mp4',
-    ] + format_args + cookie_args + ['-o', output_tpl, url]
+    ]
+    if not is_audio_only:
+        cmd.extend(['--merge-output-format', 'mp4'])
+    if use_impersonate:
+        # Dubbed tracks require Chrome TLS impersonation + player_client=all
+        cmd.extend(['--impersonate', 'chrome', '--extractor-args', 'youtube:player_client=all'])
+    return cmd + format_args + cookie_args + ['-o', output_tpl, url]
 
 
 def _finish(item, status, error=None):
@@ -237,18 +262,24 @@ def _run_download(item):
     os.makedirs(output_folder, exist_ok=True)
 
     quality = item.get('quality', 'best')
-    format_args = FORMAT_ARGS.get(quality, BEST_FORMAT)
+    format_args, is_audio_only = _format_args_for_item(item)
+    is_dub = quality.startswith('dub_')
+    is_yt = 'youtube.com' in item['url'].lower() or 'youtu.be' in item['url'].lower()
 
     cookies_from = config.get('cookies_from_browser', 'none')
-    cookie_args = ['--cookies-from-browser', cookies_from] if cookies_from != 'none' else []
+    cookie_args = ['--cookies-from-browser', cookies_from] if (cookies_from != 'none' and not (is_dub and is_yt)) else []
 
-    _fetch_metadata(item, format_args, cookie_args)
-    if item.get('cancelled'):
-        _finish(item, 'cancelled')
-        return
+    if not is_dub:
+        _fetch_metadata(item, format_args, cookie_args)
+        if item.get('cancelled'):
+            _finish(item, 'cancelled')
+            return
+    elif item.get('lang_label'):
+        item['downloaded_resolution'] = item['lang_label']
+        _broadcast_state()
 
     output_tpl = _output_template(item, quality, output_folder)
-    cmd = _build_command(format_args, cookie_args, output_tpl, item['url'])
+    cmd = _build_command(format_args, cookie_args, output_tpl, item['url'], is_audio_only=is_audio_only, use_impersonate=(is_dub and is_yt))
 
     last_error_log = []
     try:

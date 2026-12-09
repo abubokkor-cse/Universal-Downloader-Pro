@@ -1,7 +1,7 @@
 fetch('/api/config').then(r => r.json()).then(cfg => {
   document.getElementById('folderInput').value = cfg.output_folder || '';
   document.getElementById('cookiesInput').value = cfg.cookies_from_browser || 'none';
-}).catch(() => {});
+}).catch(() => { });
 
 const urlParams = new URLSearchParams(location.search);
 if (urlParams.get('url')) {
@@ -18,9 +18,9 @@ function saveConfig() {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ output_folder: folder, cookies_from_browser: cookies })
   })
-  .then(r => r.json())
-  .then(() => toast('Settings saved successfully ✓', 'success'))
-  .catch(() => toast('Failed to save settings', 'error'));
+    .then(r => r.json())
+    .then(() => toast('Settings saved successfully ✓', 'success'))
+    .catch(() => toast('Failed to save settings', 'error'));
 }
 
 function browseFolder() {
@@ -37,6 +37,252 @@ function browseFolder() {
     .catch(() => toast('Could not open folder picker', 'error'));
 }
 
+let extractedCache = { url: '', data: null };
+let isExtracting = false;
+
+function isInspectorMode() {
+  const q = document.getElementById('qualityInput').value;
+  return q === 'dub_audio' || q === 'subtitles';
+}
+
+function updatePrimaryButton() {
+  const q = document.getElementById('qualityInput').value;
+  const btn = document.getElementById('addQueueBtn');
+  if (q === 'dub_audio') {
+    btn.innerHTML = '<i class="fa-solid fa-headphones"></i> LOAD DUBBED AUDIO TRACKS';
+  } else if (q === 'subtitles') {
+    btn.innerHTML = '<i class="fa-solid fa-closed-captioning"></i> LOAD SUBTITLES';
+  } else {
+    btn.innerHTML = '<i class="fa-solid fa-arrow-down-to-bracket"></i> ADD VIDEO TO QUEUE';
+  }
+}
+
+function onQualityChange() {
+  updatePrimaryButton();
+  const inspector = document.getElementById('trackInspector');
+  if (!isInspectorMode()) {
+    inspector.hidden = true;
+    return;
+  }
+  inspector.hidden = false;
+  const url = document.getElementById('urlInput').value.trim();
+  if (url) {
+    extractTracksForUrl();
+  } else {
+    setInspectorStatus('Paste a video URL above to load available tracks.');
+    document.getElementById('inspectorVideoCard').hidden = true;
+    document.getElementById('inspectorAudioList').hidden = true;
+    document.getElementById('inspectorSubWrap').hidden = true;
+  }
+}
+
+function handlePrimaryAction() {
+  if (isInspectorMode()) {
+    extractTracksForUrl();
+  } else {
+    addToQueue();
+  }
+}
+
+function setInspectorStatus(msg, isError = false) {
+  const el = document.getElementById('inspectorStatus');
+  el.textContent = msg || '';
+  el.className = isError ? 'inspector-status-neo error' : 'inspector-status-neo';
+}
+
+function formatDuration(secs) {
+  if (!secs) return '';
+  const m = Math.floor(secs / 60);
+  const s = Math.floor(secs % 60);
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+
+function formatBytes(bytes) {
+  if (!bytes) return '';
+  const mb = bytes / (1024 * 1024);
+  return mb >= 1 ? `${mb.toFixed(1)} MB` : `${Math.round(bytes / 1024)} KB`;
+}
+
+function extractTracksForUrl() {
+  const url = document.getElementById('urlInput').value.trim();
+  if (!url) {
+    setInspectorStatus('Please paste a video URL first.', true);
+    return;
+  }
+  if (extractedCache.url === url && extractedCache.data) {
+    renderInspectorResults(extractedCache.data);
+    return;
+  }
+  if (isExtracting) return;
+  isExtracting = true;
+  const btn = document.getElementById('addQueueBtn');
+  btn.disabled = true;
+  setInspectorStatus('Scanning available audio tracks & subtitles (Chrome impersonation)…');
+  document.getElementById('inspectorVideoCard').hidden = true;
+  document.getElementById('inspectorAudioList').hidden = true;
+  document.getElementById('inspectorSubWrap').hidden = true;
+
+  fetch('/api/extract', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ url })
+  })
+    .then(r => r.json())
+    .then(d => {
+      isExtracting = false;
+      btn.disabled = false;
+      if (!d.success) {
+        setInspectorStatus(d.error || 'Could not extract tracks for this URL.', true);
+        return;
+      }
+      extractedCache = { url, data: d.data };
+      setInspectorStatus('');
+      renderInspectorResults(d.data);
+    })
+    .catch(() => {
+      isExtracting = false;
+      btn.disabled = false;
+      setInspectorStatus('Network error while scanning tracks.', true);
+    });
+}
+
+function renderInspectorResults(data) {
+  const v = data.video || {};
+  const vCard = document.getElementById('inspectorVideoCard');
+  vCard.hidden = false;
+  vCard.innerHTML = `
+    ${v.thumbnail ? `<img class="inspector-thumb" src="${escHtml(v.thumbnail)}" alt="">` : ''}
+    <div style="flex:1; min-inline-size:0;">
+      <div class="track-name-neo" title="${escHtml(v.title || '')}">${escHtml(v.title || 'Unknown Title')}</div>
+      <div class="track-sub-neo">
+        <span>${escHtml(v.uploader || '')}</span>
+        ${v.duration ? `<span>• ${formatDuration(v.duration)}</span>` : ''}
+      </div>
+    </div>`;
+
+  const mode = document.getElementById('qualityInput').value;
+  if (mode === 'dub_audio') {
+    document.getElementById('inspectorSubWrap').hidden = true;
+    renderAudioTracksList(data.audioTracks || []);
+  } else if (mode === 'subtitles') {
+    document.getElementById('inspectorAudioList').hidden = true;
+    document.getElementById('inspectorSubWrap').hidden = false;
+    renderSubtitlesList();
+  }
+}
+
+function renderAudioTracksList(tracks) {
+  const el = document.getElementById('inspectorAudioList');
+  el.hidden = false;
+  if (!tracks.length) {
+    el.innerHTML = '<div class="inspector-status-neo">No separate audio tracks found for this link.</div>';
+    return;
+  }
+  el.innerHTML = tracks.map((t, idx) => {
+    const tag = t.isOriginal
+      ? '<span class="pill-tag pill-tag-green" style="font-size:0.65rem; padding:1px 6px;">ORIGINAL</span>'
+      : ((t.isDubbed || tracks.length > 1)
+        ? '<span class="pill-tag pill-tag-yellow" style="font-size:0.65rem; padding:1px 6px;">DUBBED</span>'
+        : '<span class="pill-tag" style="font-size:0.65rem; padding:1px 6px;">AUDIO</span>');
+    const details = [
+      t.ext ? t.ext.toUpperCase() : '',
+      t.bitrate ? `${t.bitrate} kbps` : '',
+      formatBytes(t.filesize)
+    ].filter(Boolean).join(' • ');
+    return `
+      <div class="track-row-neo">
+        <div class="track-info-neo">
+          <div class="track-name-neo">${escHtml(t.langName)}</div>
+          <div class="track-sub-neo">${tag} <span>${escHtml(details)}</span></div>
+        </div>
+        <div class="track-actions-neo">
+          <button type="button" class="btn-neo btn-neo-white btn-neo-xs" onclick="queueDubbedTrack(${idx}, 'dub_m4a')">${escHtml((t.ext || 'm4a').toUpperCase())}</button>
+          <button type="button" class="btn-neo btn-neo-yellow btn-neo-xs" onclick="queueDubbedTrack(${idx}, 'dub_mp3')">MP3</button>
+          <button type="button" class="btn-neo btn-neo-xs" onclick="queueDubbedTrack(${idx}, 'dub_video')" title="Download Best Video + this audio">+ Video</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function renderSubtitlesList() {
+  const el = document.getElementById('inspectorSubList');
+  const subs = extractedCache.data?.subtitles || [];
+  const q = (document.getElementById('subSearchInput').value || '').trim().toLowerCase();
+  const filtered = q ? subs.filter(s => s.langName.toLowerCase().includes(q) || s.langCode.toLowerCase().includes(q)) : subs;
+  if (!filtered.length) {
+    el.innerHTML = '<div class="inspector-status-neo">No matching subtitles found for this video.</div>';
+    return;
+  }
+  el.innerHTML = filtered.map(s => {
+    const tag = s.isAutoGenerated
+      ? '<span class="pill-tag" style="font-size:0.65rem; padding:1px 6px;">AUTO</span>'
+      : '<span class="pill-tag pill-tag-green" style="font-size:0.65rem; padding:1px 6px;">MANUAL</span>';
+    const safeCode = escHtml(s.langCode);
+    return `
+      <div class="track-row-neo">
+        <div class="track-info-neo">
+          <div class="track-name-neo">${escHtml(s.langName)} <span style="font-weight:600; color:#6b7280;">(${safeCode})</span></div>
+          <div class="track-sub-neo">${tag}</div>
+        </div>
+        <div class="track-actions-neo">
+          <button type="button" class="btn-neo btn-neo-yellow btn-neo-xs" onclick="downloadSubtitle('${safeCode}', 'srt', this)">SRT</button>
+          <button type="button" class="btn-neo btn-neo-white btn-neo-xs" onclick="downloadSubtitle('${safeCode}', 'vtt', this)">VTT</button>
+          <button type="button" class="btn-neo btn-neo-sage btn-neo-xs" onclick="downloadSubtitle('${safeCode}', 'txt', this)">TXT</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function queueDubbedTrack(trackIdx, mode) {
+  const track = extractedCache.data?.audioTracks?.[trackIdx];
+  const url = document.getElementById('urlInput').value.trim();
+  if (!track || !url) return;
+  const baseName = document.getElementById('nameInput').value.trim() || extractedCache.data?.video?.title || '';
+  const filename = baseName ? `${baseName} [${track.langName}]` : '';
+
+  fetch('/api/queue/add', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      url,
+      filename,
+      quality: mode,
+      format_id: track.formatId,
+      lang_label: track.langName,
+    })
+  })
+    .then(r => r.json())
+    .then(d => {
+      if (d.error) return toast(d.error, 'error');
+      toast(`Queued ${track.langName} ✓`, 'success');
+    })
+    .catch(() => toast('Could not connect to server', 'error'));
+}
+
+function downloadSubtitle(langCode, fmt, btn) {
+  const url = document.getElementById('urlInput').value.trim();
+  const filename = document.getElementById('nameInput').value.trim();
+  if (!url) return;
+  const origText = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = '…'; }
+
+  fetch('/api/subtitles/download', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ url, lang: langCode, fmt, filename })
+  })
+    .then(r => r.json())
+    .then(d => {
+      if (btn) { btn.disabled = false; btn.textContent = origText; }
+      if (d.error) return toast(d.error, 'error');
+      toast(`Saved ${d.filename} ✓`, 'success');
+    })
+    .catch(() => {
+      if (btn) { btn.disabled = false; btn.textContent = origText; }
+      toast('Subtitle download failed', 'error');
+    });
+}
+
 function addToQueue() {
   const url = document.getElementById('urlInput').value.trim();
   const filename = document.getElementById('nameInput').value.trim();
@@ -48,18 +294,21 @@ function addToQueue() {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ url, filename, quality })
   })
-  .then(r => r.json())
-  .then(d => {
-    if (d.error) return toast(d.error, 'error');
-    document.getElementById('urlInput').value = '';
-    document.getElementById('nameInput').value = '';
-    toast('Added to queue ✓', 'success');
-  })
-  .catch(() => toast('Could not connect to server', 'error'));
+    .then(r => r.json())
+    .then(d => {
+      if (d.error) return toast(d.error, 'error');
+      document.getElementById('urlInput').value = '';
+      document.getElementById('nameInput').value = '';
+      toast('Added to queue ✓', 'success');
+    })
+    .catch(() => toast('Could not connect to server', 'error'));
 }
 
-document.getElementById('urlInput').addEventListener('keydown', e => { if (e.key === 'Enter') addToQueue(); });
-document.getElementById('nameInput').addEventListener('keydown', e => { if (e.key === 'Enter') addToQueue(); });
+document.getElementById('urlInput').addEventListener('keydown', e => { if (e.key === 'Enter') handlePrimaryAction(); });
+document.getElementById('nameInput').addEventListener('keydown', e => { if (e.key === 'Enter') handlePrimaryAction(); });
+document.getElementById('urlInput').addEventListener('input', () => {
+  if (isInspectorMode()) extractedCache = { url: '', data: null };
+});
 
 function removeItem(id, btn) {
   if (btn) {
@@ -87,6 +336,13 @@ function removeItem(id, btn) {
     });
 }
 
+function formatQualityLabel(q) {
+  if (q === 'best') return 'BEST';
+  if (q === 'dub_m4a') return 'DUB M4A';
+  if (q === 'dub_mp3') return 'DUB MP3';
+  if (q === 'dub_video') return 'VIDEO + DUB';
+  return (q || 'best').toUpperCase();
+}
 let logs = {};
 function connectSSE() {
   const es = new EventSource('/api/events');
@@ -175,7 +431,7 @@ function renderQueue(queue) {
         <i class="fa-solid ${isCancelling ? 'fa-spinner fa-spin' : 'fa-xmark'}"></i> ${isCancelling ? 'Cancelling' : 'Cancel'}
       </button>` : '';
 
-    const qualityLabel = item.quality === 'best' ? 'BEST' : item.quality.toUpperCase();
+    const qualityLabel = formatQualityLabel(item.quality);
     const badgeText = item.downloaded_resolution ? `${qualityLabel} (${item.downloaded_resolution})` : qualityLabel;
     const qualityBadge = `<span class="pill-tag pill-tag-yellow"><i class="fa-solid fa-sliders"></i> ${escHtml(badgeText)}</span>`;
 
@@ -243,7 +499,7 @@ function renderHistory(history) {
       : (isCancelled
         ? '<span class="pill-tag" style="padding:1px 6px; font-size:0.68rem; background:#fef3c7; color:#b45309; border:1px solid #b45309;">CANCELLED</span>'
         : '<span class="pill-tag" style="padding:1px 6px; font-size:0.68rem; background:#fee2e2; color:#b91c1c; border:1px solid #b91c1c;">FAILED</span>');
-    const qualityLabel = i.quality === 'best' ? 'BEST' : i.quality.toUpperCase();
+    const qualityLabel = formatQualityLabel(i.quality);
     const badgeText = i.downloaded_resolution ? `${qualityLabel} (${i.downloaded_resolution})` : qualityLabel;
     const qualityBadge = `<span class="pill-tag pill-tag-yellow" style="padding:1px 6px; font-size:0.68rem;">${escHtml(badgeText)}</span>`;
     const errorHtml = (!isDone && !isCancelled && i.error) ? `<div style="font-size:0.75rem; color:#b91c1c; font-family:monospace; margin-top:4px; word-break:break-all;">⚠️ ${escHtml(i.error)}</div>` : '';
@@ -301,21 +557,21 @@ function combineMedia() {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ video_path, audio_path, output_name })
   })
-  .then(r => r.json())
-  .then(d => {
-    btn.disabled = false;
-    btn.innerHTML = '<i class="fa-solid fa-bolt"></i> MERGE VIDEO & AUDIO INSTANTLY';
-    if (d.error) return toast(d.error, 'error');
-    document.getElementById('combVideoInput').value = '';
-    document.getElementById('combAudioInput').value = '';
-    document.getElementById('combNameInput').value = '';
-    toast('Combined successfully! File saved to output folder ✓', 'success');
-  })
-  .catch(err => {
-    btn.disabled = false;
-    btn.innerHTML = '<i class="fa-solid fa-bolt"></i> MERGE VIDEO & AUDIO INSTANTLY';
-    toast('Merge error: ' + err, 'error');
-  });
+    .then(r => r.json())
+    .then(d => {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-bolt"></i> MERGE VIDEO & AUDIO INSTANTLY';
+      if (d.error) return toast(d.error, 'error');
+      document.getElementById('combVideoInput').value = '';
+      document.getElementById('combAudioInput').value = '';
+      document.getElementById('combNameInput').value = '';
+      toast('Combined successfully! File saved to output folder ✓', 'success');
+    })
+    .catch(err => {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-bolt"></i> MERGE VIDEO & AUDIO INSTANTLY';
+      toast('Merge error: ' + err, 'error');
+    });
 }
 
 function shortUrl(u) {

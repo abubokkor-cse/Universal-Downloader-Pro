@@ -2,7 +2,7 @@
 from flask import Blueprint, Response, jsonify, request
 
 from config import load_config, save_config
-from services import dialogs, downloader, events, media
+from services import dialogs, downloader, events, extractor, media
 
 api = Blueprint('api', __name__)
 
@@ -53,8 +53,39 @@ def add_to_queue():
         url,
         filename=data.get('filename', '').strip(),
         quality=data.get('quality', 'best').strip(),
+        format_id=data.get('format_id', '').strip(),
+        lang_label=data.get('lang_label', '').strip(),
     )
     return jsonify({'success': True, 'item': item})
+
+
+@api.route('/extract', methods=['POST'])
+def extract_tracks():
+    data = request.json or {}
+    url = data.get('url', '').strip()
+    if not url:
+        return jsonify({'error': 'URL is required'}), 400
+    try:
+        result = extractor.extract_info(url)
+        return jsonify({'success': True, 'data': result})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 400
+
+
+@api.route('/subtitles/download', methods=['POST'])
+def download_subtitle_route():
+    data = request.json or {}
+    url = data.get('url', '').strip()
+    lang = data.get('lang', 'en').strip()
+    fmt = data.get('fmt', 'srt').strip()
+    filename = data.get('filename', '').strip()
+    if not url:
+        return jsonify({'error': 'URL is required'}), 400
+    try:
+        res = extractor.download_subtitle(url, lang_code=lang, fmt=fmt, custom_name=filename)
+        return jsonify({'success': True, **res})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 400
 
 
 @api.route('/queue/<item_id>', methods=['DELETE'])

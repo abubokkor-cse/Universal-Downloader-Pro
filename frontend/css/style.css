@@ -285,6 +285,128 @@ body {
   font-size: 0.82rem;
 }
 
+.btn-neo-xs {
+  padding: 5px 10px;
+  font-size: 0.74rem;
+  min-block-size: 28px;
+}
+
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+.track-inspector-neo {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: var(--border-thick);
+  min-inline-size: 0;
+}
+
+.inspector-status-neo:empty {
+  display: none;
+}
+
+.inspector-status-neo {
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding: 10px 12px;
+  border: var(--border-thick);
+  border-radius: var(--radius-sm);
+  background: #fffdf5;
+  margin-bottom: 12px;
+}
+
+.inspector-status-neo.error {
+  background: #fef2f2;
+  color: #b91c1c;
+  border-color: #b91c1c;
+}
+
+.inspector-video-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  background: #faf9f6;
+  border: var(--border-thick);
+  border-radius: var(--radius-sm);
+  margin-bottom: 12px;
+  min-inline-size: 0;
+}
+
+.inspector-thumb {
+  width: 72px;
+  height: 44px;
+  object-fit: cover;
+  border: 1.5px solid var(--black);
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.track-list-neo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-block-size: 280px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.track-row-neo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: #faf9f6;
+  border: var(--border-thick);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  min-inline-size: 0;
+}
+
+.track-info-neo {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1 1 180px;
+  min-inline-size: 0;
+}
+
+.track-name-neo {
+  font-family: var(--font-heading);
+  font-size: 0.88rem;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.track-sub-neo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 0.75rem;
+  color: #4b5563;
+  font-weight: 600;
+}
+
+.track-actions-neo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
 .app-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

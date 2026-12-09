@@ -69,32 +69,45 @@
           </div>
 
           <div class="form-group-neo">
-            <label style="font-family:var(--font-heading); font-size:0.82rem; font-weight:700; text-transform:uppercase;">Video URL or Stream Link</label>
+            <label for="urlInput" style="font-family:var(--font-heading); font-size:0.82rem; font-weight:700; text-transform:uppercase;">Video URL or Stream Link</label>
             <input class="input-neo" type="text" id="urlInput" placeholder="Paste YouTube, Facebook Reel, TikTok, Dailymotion or .m3u8 link…" />
           </div>
 
           <div class="input-row" style="margin-bottom:16px;">
             <div style="flex:2; min-width:180px;">
-              <label style="font-family:var(--font-heading); font-size:0.82rem; font-weight:700; text-transform:uppercase; display:block; margin-bottom:6px;">Custom Filename (Optional)</label>
+              <label for="nameInput" style="font-family:var(--font-heading); font-size:0.82rem; font-weight:700; text-transform:uppercase; display:block; margin-bottom:6px;">Custom Filename (Optional)</label>
               <input class="input-neo" style="width:100%" type="text" id="nameInput" placeholder="Auto-detected if blank" />
             </div>
 
             <div style="flex:1; min-width:140px;">
-              <label style="font-family:var(--font-heading); font-size:0.82rem; font-weight:700; text-transform:uppercase; display:block; margin-bottom:6px;">Target Quality</label>
-              <select class="select-neo" id="qualityInput" style="width:100%">
+              <label for="qualityInput" style="font-family:var(--font-heading); font-size:0.82rem; font-weight:700; text-transform:uppercase; display:block; margin-bottom:6px;">Target Quality</label>
+              <select class="select-neo" id="qualityInput" style="width:100%" onchange="onQualityChange()">
                 <option value="best">Best Quality</option>
                 <option value="1080p">1080p Full HD</option>
                 <option value="720p">720p HD</option>
                 <option value="480p">480p SD</option>
                 <option value="360p">360p</option>
                 <option value="audio">Audio Only (MP3)</option>
+                <option value="dub_audio">Dubbed Audio Tracks (Select Language)</option>
+                <option value="subtitles">Subtitles (SRT / VTT / TXT)</option>
               </select>
             </div>
           </div>
 
-          <button class="btn-neo" style="width:100%; padding:14px;" onclick="addToQueue()">
+          <button type="button" class="btn-neo" id="addQueueBtn" style="width:100%; padding:14px;" onclick="handlePrimaryAction()">
             <i class="fa-solid fa-arrow-down-to-bracket"></i> ADD VIDEO TO QUEUE
           </button>
+
+          <div id="trackInspector" class="track-inspector-neo" hidden>
+            <div id="inspectorStatus" class="inspector-status-neo" aria-live="polite"></div>
+            <div id="inspectorVideoCard" class="inspector-video-bar" hidden></div>
+            <div id="inspectorAudioList" class="track-list-neo" hidden></div>
+            <div id="inspectorSubWrap" hidden>
+              <label for="subSearchInput" class="visually-hidden">Filter subtitle languages</label>
+              <input class="input-neo" type="search" id="subSearchInput" placeholder="Search language (e.g. English, Bangla, Spanish…)" oninput="renderSubtitlesList()" style="width:100%; margin-bottom:10px; padding:9px 12px; font-size:0.85rem;" />
+              <div id="inspectorSubList" class="track-list-neo"></div>
+            </div>
+          </div>
         </div>
 
         <div class="neo-card neo-card-sage">
