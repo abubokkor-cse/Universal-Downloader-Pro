@@ -3,6 +3,45 @@ fetch('/api/config').then(r => r.json()).then(cfg => {
   document.getElementById('cookiesInput').value = cfg.cookies_from_browser || 'none';
 }).catch(() => { });
 
+function loadSystemStatus() {
+  fetch('/api/system-status').then(r => r.json()).then(s => {
+    const bar = document.getElementById('sysStatusBar');
+    if (!bar) return;
+    const pill = (label, ok) => `<span class="pill-tag ${ok ? 'pill-tag-green' : 'pill-tag-red'}" style="font-size:0.65rem; padding:1px 6px;">${escHtml(label)} ${ok ? '✓' : '✕'}</span>`;
+    bar.innerHTML = `
+      <span class="pill-tag pill-tag-yellow" style="font-size:0.65rem; padding:1px 6px;">yt-dlp ${escHtml(s.ytdlp_version || '?')}</span>
+      ${pill('FFmpeg', s.ffmpeg)}
+      ${pill('Deno', s.deno)}
+      ${pill('Chrome TLS', s.curl_cffi)}`;
+  }).catch(() => { });
+}
+loadSystemStatus();
+
+function updateYtdlp(btn) {
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Updating…';
+  }
+  fetch('/api/update-ytdlp', { method: 'POST' })
+    .then(r => r.json())
+    .then(d => {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-rotate"></i> Update yt-dlp';
+      }
+      if (d.error) return toast('Update failed: ' + d.error, 'error');
+      toast(`yt-dlp updated to ${d.version || 'latest'} ✓`, 'success');
+      loadSystemStatus();
+    })
+    .catch(() => {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-rotate"></i> Update yt-dlp';
+      }
+      toast('Could not update yt-dlp', 'error');
+    });
+}
+
 const urlParams = new URLSearchParams(location.search);
 if (urlParams.get('url')) {
   document.getElementById('urlInput').value = decodeURIComponent(urlParams.get('url'));

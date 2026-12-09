@@ -1,4 +1,8 @@
 """HTTP API used by the frontend. Mounted at /api."""
+import shutil
+import subprocess
+import sys
+
 from flask import Blueprint, Response, jsonify, request
 
 from config import load_config, save_config
@@ -117,3 +121,44 @@ def combine_media():
         return jsonify({'success': True, 'output_path': output_path})
     except media.MediaError as e:
         return jsonify({'error': str(e)}), e.status
+
+
+@api.route('/system-status', methods=['GET'])
+def system_status():
+    ytdlp_ver = ''
+    try:
+        import yt_dlp.version
+        ytdlp_ver = yt_dlp.version.__version__
+    except Exception:
+        pass
+    try:
+        import curl_cffi  # noqa: F401
+        has_curl_cffi = True
+    except Exception:
+        has_curl_cffi = False
+
+    return jsonify({
+        'ytdlp_version': ytdlp_ver,
+        'ffmpeg': bool(shutil.which('ffmpeg')),
+        'deno': bool(shutil.which('deno')),
+        'curl_cffi': has_curl_cffi,
+    })
+
+
+@api.route('/update-ytdlp', methods=['POST'])
+def update_ytdlp():
+    try:
+        res = subprocess.run(
+            [sys.executable, '-m', 'pip', 'install', '-U', 'yt-dlp', 'curl_cffi'],
+            capture_output=True, text=True, timeout=120,
+        )
+        if res.returncode != 0:
+            err = (res.stderr or res.stdout or '').strip()
+            return jsonify({'error': err[-300:] or 'Update failed'}), 500
+        ver_res = subprocess.run(
+            [sys.executable, '-m', 'yt_dlp', '--version'],
+            capture_output=True, text=True, timeout=15,
+        )
+        return jsonify({'success': True, 'version': ver_res.stdout.strip()})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500

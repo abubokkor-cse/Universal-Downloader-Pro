@@ -54,19 +54,38 @@ Universal-Downloader-Pro/
 │       └── dialogs.py          # Cross-platform native folder/file pickers
 ├── docs/
 │   └── ytdlpneo.png            # Hero preview graphic
+├── Start-Windows.bat           # 1-Click Windows auto-installer & launcher
+├── Start-Mac.command           # 1-Click macOS auto-installer & .app creator
+├── start-linux.sh              # 1-Click Linux auto-installer & launcher
 ├── .gitignore                  # Ignore venvs, media files, logs & local config
 └── README.md                   # Documentation & setup guide
 ```
 
 ---
 
-## 🚀 Quick Start Guide
+## ⚡ 1-Click Auto Setup (Recommended for New Users)
+
+No manual Python, FFmpeg, or terminal commands needed! Download or clone the repo and run the launcher for your OS — it automatically installs any missing prerequisites (**Python**, **FFmpeg**, **Deno**, and Python packages) and opens the app:
+
+- **🪟 Windows 10 / 11:** Double-click **`Start-Windows.bat`**
+  *(Auto-installs Python, FFmpeg, and Deno via `winget`, creates `.venv`, installs dependencies, and opens the Chrome App window.)*
+- **🍏 macOS:** Double-click **`Start-Mac.command`** *(or run `bash Start-Mac.command` if Gatekeeper asks the first time)*
+  *(Auto-installs Homebrew, Python, FFmpeg, and Deno if missing, creates `.venv`, installs **`/Applications/Universal Downloader Pro.app`** so you can put it in your Dock, and launches the app.)*
+- **🐧 Linux:** Run **`./start-linux.sh`**
+  *(Auto-installs Python, FFmpeg, and Deno, sets up `.venv`, and opens the app.)*
+
+> 💡 You can also check tool health (`FFmpeg`, `Deno`, `Chrome TLS`) and update `yt-dlp` with 1 click anytime inside the **Storage & Cookie Bypass** card.
+
+---
+
+## 🛠️ Manual Setup (Developers)
 
 ### Prerequisites
 
 Make sure you have installed:
 1. **Python 3.9+** ([python.org](https://www.python.org/downloads/))
 2. **FFmpeg** (Required for combining video & audio streams)
+3. **Deno** (Required by `yt-dlp` for YouTube JS challenges)
 
 ---
 
