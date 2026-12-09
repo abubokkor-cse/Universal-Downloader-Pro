@@ -513,13 +513,19 @@ function updateProgress(id, prog, log) {
   if (log) appendLog(id, log);
 }
 
+let logRafPending = false;
 function appendLog(id, line) {
   if (!logs[id]) logs[id] = '';
   const lines = logs[id].split('\n').filter(Boolean);
   lines.push(line);
   logs[id] = lines.slice(-5).join('\n');
-  const box = document.getElementById(`log-${id}`);
-  if (box) { box.textContent = logs[id]; box.scrollTop = box.scrollHeight; }
+  if (logRafPending) return;
+  logRafPending = true;
+  requestAnimationFrame(() => {
+    logRafPending = false;
+    const box = document.getElementById(`log-${id}`);
+    if (box) { box.textContent = logs[id]; box.scrollTop = box.scrollHeight; }
+  });
 }
 
 function renderHistory(history) {

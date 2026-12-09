@@ -159,47 +159,6 @@ def _next_pending():
     return None
 
 
-def _fetch_metadata(item, format_args, cookie_args):
-    """Look up the real title and resolution before downloading (cancellable)."""
-    global current_process, current_item_id
-    proc = None
-    try:
-        cmd = YT_CMD_BASE + ['--simulate', '--no-warning', '--print', '%(title)s\n%(height)sp']
-        cmd += format_args + cookie_args + [item['url']]
-        proc = subprocess.Popen(
-            cmd,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-            start_new_session=(os.name != 'nt'),
-        )
-        with queue_lock:
-            current_process = proc
-            current_item_id = item['id']
-            should_stop = bool(item.get('cancelled'))
-        if should_stop:
-            _terminate_process(proc)
-
-        stdout, _ = proc.communicate(timeout=15)
-        if proc.returncode == 0 and not item.get('cancelled'):
-            lines = [l.strip() for l in stdout.strip().split('\n') if l.strip()]
-            if len(lines) >= 2:
-                if not item.get('filename', '').strip():
-                    item['filename'] = lines[0]
-                item['downloaded_resolution'] = lines[1]
-                _broadcast_state()
-    except subprocess.TimeoutExpired:
-        if proc:
-            _terminate_process(proc)
-            proc.wait()
-    except Exception:
-        pass
-    finally:
-        with queue_lock:
-            current_process = None
-            current_item_id = None
-
-
 def _output_template(item, quality, output_folder):
     filename = item.get('filename', '').strip()
     if not filename:
@@ -225,13 +184,15 @@ def _format_args_for_item(item):
     return FORMAT_ARGS.get(quality, BEST_FORMAT), (quality == 'audio')
 
 
-def _build_command(format_args, cookie_args, output_tpl, url, is_audio_only=False, use_impersonate=False):
+def _build_command(format_args, cookie_args, output_tpl, url, is_audio_only=False, use_impersonate=False, print_meta=False):
     cmd = YT_CMD_BASE + [
         '--no-update',
         '--newline',
-        '--concurrent-fragments', '8',
+        '--concurrent-fragments', '4',
         '--http-chunk-size', '10M',  # short requests dodge YouTube's per-connection throttling
     ]
+    if print_meta:
+        cmd.extend(['--no-simulate', '--print', 'before_dl:META:%(title)s|||%(height)sp'])
     if not is_audio_only:
         cmd.extend(['--merge-output-format', 'mp4'])
     if use_impersonate:
@@ -269,19 +230,23 @@ def _run_download(item):
     cookies_from = config.get('cookies_from_browser', 'none')
     cookie_args = ['--cookies-from-browser', cookies_from] if (cookies_from != 'none' and not (is_dub and is_yt)) else []
 
-    if not is_dub:
-        _fetch_metadata(item, format_args, cookie_args)
-        if item.get('cancelled'):
-            _finish(item, 'cancelled')
-            return
-    elif item.get('lang_label'):
+    if is_dub and item.get('lang_label'):
         item['downloaded_resolution'] = item['lang_label']
         _broadcast_state()
 
     output_tpl = _output_template(item, quality, output_folder)
-    cmd = _build_command(format_args, cookie_args, output_tpl, item['url'], is_audio_only=is_audio_only, use_impersonate=(is_dub and is_yt))
+    cmd = _build_command(
+        format_args,
+        cookie_args,
+        output_tpl,
+        item['url'],
+        is_audio_only=is_audio_only,
+        use_impersonate=(is_dub and is_yt),
+        print_meta=(not is_dub),
+    )
 
     last_error_log = []
+    last_progress_emit = 0.0
     try:
         process = subprocess.Popen(
             cmd,
@@ -305,12 +270,23 @@ def _run_download(item):
             line = line.strip()
             if not line:
                 continue
+            if line.startswith('META:') and '|||' in line:
+                title, res = line[5:].split('|||', 1)
+                if title.strip() and not item.get('filename', '').strip():
+                    item['filename'] = title.strip()
+                if res.strip() and res.strip() not in ('NAp', 'Nonep', 'p'):
+                    item['downloaded_resolution'] = res.strip()
+                _broadcast_state()
+                continue
             if 'error' in line.lower():
                 last_error_log.append(line)
             progress = parse_progress(line)
             if progress:
                 item['progress'] = progress
-                broadcast({'type': 'progress', 'id': item['id'], 'progress': progress, 'log': line})
+                now = time.monotonic()
+                if now - last_progress_emit >= 0.25 or progress.get('percent', 0) >= 99.9:
+                    last_progress_emit = now
+                    broadcast({'type': 'progress', 'id': item['id'], 'progress': progress, 'log': line})
             else:
                 broadcast({'type': 'log', 'id': item['id'], 'log': line})
 
